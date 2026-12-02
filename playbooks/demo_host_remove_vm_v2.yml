@@ -32,27 +32,27 @@
           name (<user>-<MMDD>-<flow>-datadog.shadowman.dev). Nothing removed.
         quiet: true
 
-    # vmware.vmware.guest_info returned no VM for this name on Nov 4, 2026
-    # while the VM existed (moid vm-6299), so the lookup uses the vCenter REST
-    # API through the certified vmware.vmware_rest collection.
+    # vmware.vmware.vm_info replaces vmware.vmware_rest.vcenter_vm_info,
+    # which is deprecated and will be removed in vmware.vmware_rest 6.0.0.
     - name: Look up the VM in vCenter
-      vmware.vmware_rest.vcenter_vm_info:
-        names:
-          - "{{ vm_name }}"
-        vcenter_validate_certs: false
+      vmware.vmware.vm_info:
+        name: "{{ vm_name }}"
+        gather_identity: false
+        validate_certs: false
       register: demo_vm
 
     - name: Show what vCenter returned
       ansible.builtin.debug:
-        var: demo_vm.value
+        var: demo_vm.vms
 
     # Optional: vm_moid (for example vm-6299, from the build job's
     # "Check RHEL VM Creation status" result) when the name lookup finds
     # nothing. Shows the VM's current name and power state; deletes nothing.
     - name: Look up the VM by its vCenter ID
-      vmware.vmware_rest.vcenter_vm_info:
-        vm: "{{ vm_moid }}"
-        vcenter_validate_certs: false
+      vmware.vmware.vm_info:
+        moid: "{{ vm_moid }}"
+        gather_identity: false
+        validate_certs: false
       register: demo_vm_by_id
       failed_when: false
       when: vm_moid is defined
@@ -60,34 +60,34 @@
     - name: Show what vCenter returned for that ID
       ansible.builtin.debug:
         msg: >-
-          {{ vm_moid }}: name {{ demo_vm_by_id.value.name | default('not found') }},
-          power {{ demo_vm_by_id.value.power_state | default('unknown') }}
+          {{ vm_moid }}: name {{ demo_vm_by_id.vms[0].hw_name | default('not found') }},
+          power {{ demo_vm_by_id.vms[0].hw_power_status | default('unknown') }}
           {{ demo_vm_by_id.msg | default('') }}
       when: vm_moid is defined
 
     - name: Report when there is no VM to remove
       ansible.builtin.debug:
         msg: "No VM named {{ vm_name }} in vCenter. Nothing to remove."
-      when: demo_vm.value | length == 0
+      when: demo_vm.vms | length == 0
 
     - name: Stop if more than one VM has this name
       ansible.builtin.assert:
         that:
-          - demo_vm.value | length <= 1
-        fail_msg: "{{ demo_vm.value | length }} VMs are named {{ vm_name }}. Remove them by hand."
+          - demo_vm.vms | length <= 1
+        fail_msg: "{{ demo_vm.vms | length }} VMs are named {{ vm_name }}. Remove them by hand."
         quiet: true
 
     - name: Turn off the VM
       vmware.vmware.vm_powerstate:
-        moid: "{{ demo_vm.value[0].vm }}"
+        moid: "{{ demo_vm.vms[0].moid }}"
         datacenter: "{{ demo_datacenter }}"
         state: powered-off
         validate_certs: false
-      when: demo_vm.value | length == 1
+      when: demo_vm.vms | length == 1
 
     - name: Delete the VM
       vmware.vmware.vm:
         state: absent
-        moid: "{{ demo_vm.value[0].vm }}"
+        moid: "{{ demo_vm.vms[0].moid }}"
         validate_certs: false
-      when: demo_vm.value | length == 1
+      when: demo_vm.vms | length == 1

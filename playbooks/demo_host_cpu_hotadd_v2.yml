@@ -35,22 +35,22 @@
         quiet: true
 
     - name: Look up the VM in vCenter
-      vmware.vmware_rest.vcenter_vm_info:
-        names:
-          - "{{ vm_name }}"
-        vcenter_validate_certs: false
+      vmware.vmware.vm_info:
+        name: "{{ vm_name }}"
+        gather_identity: false
+        validate_certs: false
       register: demo_vm
 
     - name: Stop unless exactly one VM has this name
       ansible.builtin.assert:
         that:
-          - demo_vm.value | length == 1
-        fail_msg: "{{ demo_vm.value | length }} VMs are named {{ vm_name }}. Nothing changed."
+          - demo_vm.vms | length == 1
+        fail_msg: "{{ demo_vm.vms | length }} VMs are named {{ vm_name }}. Nothing changed."
         quiet: true
 
     - name: Read the VM's CPU settings
       vmware.vmware.vm_resource_info:
-        moid: "{{ demo_vm.value[0].vm }}"
+        moid: "{{ demo_vm.vms[0].moid }}"
         validate_certs: false
       register: demo_resources
 
@@ -62,7 +62,7 @@
 
     - name: Turn on CPU hot-add (powers the VM off and on if needed)
       vmware.vmware.vm:
-        moid: "{{ demo_vm.value[0].vm }}"
+        moid: "{{ demo_vm.vms[0].moid }}"
         datacenter: "{{ demo_datacenter }}"
         cpu:
           cores: "{{ demo_resources.vms[0].cpu.processor_count }}"

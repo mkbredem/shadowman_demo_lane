@@ -110,16 +110,16 @@
           {{ ((demo_ds.value[0].free_space | int) / 1024 ** 4) | round(1) }} TB free.
 
     - name: Look for an existing VM with the demo host name
-      vmware.vmware_rest.vcenter_vm_info:
-        names:
-          - "{{ demo_vm_name }}"
-        vcenter_validate_certs: false
+      vmware.vmware.vm_info:
+        name: "{{ demo_vm_name }}"
+        gather_identity: false
+        validate_certs: false
       register: demo_existing
 
     - name: Stop if a VM with the demo host name already exists
       ansible.builtin.assert:
         that:
-          - demo_existing.value | length == 0
+          - demo_existing.vms | length == 0
         fail_msg: >-
           A VM named {{ demo_vm_name }} already exists. Pick another demo date
           or tear down the existing host first.
