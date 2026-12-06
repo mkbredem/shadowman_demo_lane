@@ -1,5 +1,7 @@
 # shadowman_demo_lane
 
+> **Moved.** This repository moved to [shadowman-lab/Ansible-EDA-Demo-Lane](https://github.com/shadowman-lab/Ansible-EDA-Demo-Lane) on Dec 5, 2026, with its full history. This copy is archived (read only). Make changes in the new repository.
+
 Reservable, auto-named Datadog demo hosts for shadowman, kept on a separate
 "demo lane" so nothing in the existing Datadog setup changes.
 Every object in the demo lane uses the existing name plus the suffix `_v2`.
